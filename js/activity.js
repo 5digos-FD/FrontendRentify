@@ -291,11 +291,38 @@ async function loadActiveReservation() {
             setTimeout(() => {
               refreshReservaActiva();
             }, 1000);
-          } catch (error) {
+          } catch (err) {
             console.error("Error retirando vehículo:", err);
-            alert("Error al retirar el vehículo: " + err.message);
             openBtn.disabled = false;
-            openBtn.innerHTML = `<span class="material-icons">nfc</span> Abrir Vehículo (NFC)`;
+            openBtn.innerHTML = `<span class=\"material-icons\">nfc</span> Abrir Vehículo (NFC)`;
+            // Manejo de error 409 o conflicto de hora de retiro
+            if (err.message && (err.message.includes('409') || err.message.includes('Conflicto') || err.message.includes('hora de retiro'))) {
+              const currentTime = new Date();
+              const startTime = new Date(resDetail.startTime);
+              const oneHourBefore = new Date(startTime.getTime() - 60 * 60 * 1000);
+              const oneHourAfter = new Date(startTime.getTime() + 60 * 60 * 1000);
+              const currentLocal = currentTime.toLocaleString('es-AR', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+              });
+              const canPickupFrom = oneHourBefore.toLocaleString('es-AR', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+              });
+              const canPickupUntil = oneHourAfter.toLocaleString('es-AR', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+              });
+              // Modal custom (igual al de la imagen)
+              mostrarModalErrorRetiro({
+                currentLocal,
+                canPickupFrom,
+                canPickupUntil,
+                startTime: startTime.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+              });
+            } else {
+              alert("Error al retirar el vehículo: " + err.message);
+            }
           }
         });
       }
@@ -1194,7 +1221,7 @@ function showRetiredVehicleMessage() {
   container.innerHTML = `
        <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 text-center">
         <span class="material-icons text-blue-400 text-3xl mb-2 block">nfc</span>
-        <h2 class="text-blue-400 font-semibold text-lg mb-1">¡Ya podes disfrutar de tu vehículo!</h2>
+        <h2 class="text-blue-400 font-semibold text-lg mb-1">¡Ya podes disfrutar de tu viaje!</h2>
         <p class="text-gray-300 text-sm">Has retirado el vehículo exitosamente.</p>
       </div>`;
 }
@@ -1416,3 +1443,35 @@ function closeModal() {
   let modal = document.getElementById("modal-confirmar-reserva");
   if (modal) modal.remove();
 }
+
+// Modal de error para retiro fuera de ventana
+function mostrarModalErrorRetiro({ currentLocal, canPickupFrom, canPickupUntil, startTime }) {
+  // Si ya existe, no crear otro
+  if (document.getElementById('modal-error-retiro')) return;
+  const modal = document.createElement('div');
+  modal.id = 'modal-error-retiro';
+  modal.style.position = 'fixed';
+  modal.style.top = '0';
+  modal.style.left = '0';
+  modal.style.width = '100vw';
+  modal.style.height = '100vh';
+  modal.style.background = 'rgba(0,0,0,0.7)';
+  modal.style.display = 'flex';
+  modal.style.alignItems = 'center';
+  modal.style.justifyContent = 'center';
+  modal.style.zIndex = '9999';
+  modal.innerHTML = `
+    <div style="background: #18181b; color: white; border-radius: 1rem; box-shadow: 0 4px 24px #000a; padding: 2rem 1.5rem; max-width: 90vw; min-width: 300px; text-align: center; border: 2px solid #fbbf24; position: relative;">
+      <button id="cerrar-modal-error-retiro" style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer;">&times;</button>
+      <span class="material-icons" style="font-size: 3rem; color: #fbbf24;">warning</span>
+      <h2 style="font-size: 1.2rem; font-weight: bold; margin: 1rem 0 0.5rem 0; color: #fff;">No se puede retirar el vehículo todavía</h2>
+      <p style="color: #eee; margin-bottom: 1.5rem;">Solo podrás retirar el vehículo hasta una hora antes del inicio de la reserva.<br>Verifica el horario de tu reserva.</p>
+      <button id="aceptar-modal-error-retiro" style="background: #10b981; color: white; border: none; border-radius: 0.5rem; padding: 0.7rem 2.5rem; font-weight: bold; font-size: 1.1rem; cursor: pointer;">Aceptar</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  document.getElementById('aceptar-modal-error-retiro').onclick = () => modal.remove();
+  document.getElementById('cerrar-modal-error-retiro').onclick = () => modal.remove();
+}
+// Hacer la función accesible globalmente
+window.mostrarModalErrorRetiro = mostrarModalErrorRetiro;

@@ -317,8 +317,7 @@
                             <div><strong>ID Transacción MercadoPago:</strong> ${this.paymentId}</div>
                             <div><strong>Estado:</strong> ${data.estado || data.status || 'Aprobado'}</div>
                             <div><strong>Monto:</strong> $${Number(data.monto || data.amount || 0).toLocaleString()}</div>
-                            ${data.reservaId || data.reservationId ? `<div><strong>ID Reserva:</strong> ${data.reservaId || data.reservationId}</div>` : ''}
-                            ${data.paymentId ? `<div><strong>ID Pago:</strong> ${data.paymentId}</div>` : ''}
+                         
                             ${data.mensaje || data.message ? `<div><strong>Mensaje:</strong> ${data.mensaje || data.message}</div>` : ''}
                         `;
                     }

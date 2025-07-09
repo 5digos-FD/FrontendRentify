@@ -328,7 +328,7 @@ export function setupReservationFormHandler() {
     // Validar que la fecha de devolución sea posterior a la de inicio
     if (fechaHoraDevolucion <= fechaHoraInicio) {
       showAlert(
-        "La fecha/hora de devolución debe ser posterior a la de inicio.",
+        "La fecha/hora\n debe ser posterior a la de inicio.",
         "error"
       );
       return;
