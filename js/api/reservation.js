@@ -93,7 +93,10 @@ export async function getUserReservations(filters = {}) {
     ? `${RESERVATION_URLS.GET_USER_RESERVATIONS}?${query}`
     : RESERVATION_URLS.GET_USER_RESERVATIONS;
   const res = await fetch(url, { headers: getAuthHeaders() });
-  if (!res.ok) throw new Error("Error al obtener reservas del usuario");
+  if (!res.ok) {const errorText = await res.text();
+  console.error("Error de ReservationMS:", res.status, errorText);
+  throw new Error(`Error al obtener reservas: ${res.status}`);
+}
   const items = await res.json();
   const offset = res.headers.get("offset");
   const size = res.headers.get("size");
